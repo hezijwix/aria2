@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset Ariya Game Leaderboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 400px;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+        .button {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background 0.3s;
+        }
+        .button:hover {
+            background: #c0392b;
+        }
+        .button.success {
+            background: #27ae60;
+        }
+        .button.success:hover {
+            background: #229954;
+        }
+        .status {
+            margin-top: 1rem;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        .status.show {
+            display: block;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        .leaderboard-data {
+            text-align: left;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Ariya Game Leaderboard Manager</h1>
+        <p>Manage your game leaderboard data stored in browser localStorage.</p>
+
+        <button class="button success" onclick="viewLeaderboard()">📊 View Leaderboard</button>
+        <button class="button" onclick="resetLeaderboard()">🗑️ Reset Leaderboard</button>
+
+        <div id="leaderboardView" class="leaderboard-data" style="display: none;"></div>
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        function viewLeaderboard() {
+            const leaderboard = localStorage.getItem('ariyaGameLeaderboard');
+            const viewDiv = document.getElementById('leaderboardView');
+            const statusDiv = document.getElementById('status');
+
+            if (leaderboard) {
+                try {
+                    const data = JSON.parse(leaderboard);
+                    viewDiv.innerHTML = '<strong>Current Leaderboard:</strong><br>' +
+                        JSON.stringify(data, null, 2);
+                    viewDiv.style.display = 'block';
+
+                    statusDiv.className = 'status show info';
+                    statusDiv.textContent = `Found ${data.length} entries in leaderboard`;
+                } catch (e) {
+                    statusDiv.className = 'status show info';
+                    statusDiv.textContent = 'Error parsing leaderboard data';
+                    viewDiv.style.display = 'none';
+                }
+            } else {
+                statusDiv.className = 'status show info';
+                statusDiv.textContent = 'No leaderboard data found';
+                viewDiv.style.display = 'none';
+            }
+        }
+
+        function resetLeaderboard() {
+            if (confirm('Are you sure you want to reset the leaderboard? This will delete all scores permanently.')) {
+                localStorage.removeItem('ariyaGameLeaderboard');
+
+                const statusDiv = document.getElementById('status');
+                const viewDiv = document.getElementById('leaderboardView');
+
+                statusDiv.className = 'status show success';
+                statusDiv.textContent = '✅ Leaderboard has been reset successfully!';
+                viewDiv.style.display = 'none';
+
+                console.log('Leaderboard reset successfully');
+            }
+        }
+    </script>
+</body>
+</html>
