@@ -290,6 +290,7 @@ class Game {
             showBrowserCollision: false,
             showPoleCollision: false, // Show pole collision boxes
             browserCollisionSize: 0.95,
+            disableGameOver: false, // Debug: disable game over to test during gameplay
             distanceScoreRate: 0.1,
             playerSize: 60,
             playerXPosition: 1200,
@@ -319,8 +320,8 @@ class Game {
             showGrid: false,
             
             // Score box parameters
-            scoreBoxX: 20,
-            scoreBoxY: 240,
+            scoreBoxX: 40,
+            scoreBoxY: 50,
             scoreBoxScale: 1.0,
             
             // Game over fail screen parameters
@@ -511,18 +512,18 @@ class Game {
     setupInput() {
         // Keyboard controls
         document.addEventListener('keydown', (e) => {
-            // Setup mode toggle (S key) - works in multiple states
-            if (e.code === 'KeyS') {
+            // Setup mode toggle (Alt+S key) - works in multiple states
+            if (e.altKey && e.code === 'KeyS') {
                 if (this.state === GAME_STATES.OPENING) {
                     this.state = GAME_STATES.SETUP;
-                    console.log('🔧 SETUP MODE activated (Opening) - Press S to exit, D for debug panel');
+                    console.log('🔧 SETUP MODE activated (Opening) - Press Alt+S to exit, Alt+D for debug panel');
                 } else if (this.state === GAME_STATES.SETUP) {
                     this.state = GAME_STATES.OPENING;
                     console.log('✓ Returned to OPENING screen');
                 } else if (this.state === GAME_STATES.PLAYING) {
                     this.state = GAME_STATES.DESIGN_MODE;
                     this.previousGameState = GAME_STATES.PLAYING;
-                    console.log('🎨 DESIGN MODE activated - All game elements visible for adjustment. Press S to exit, D for debug panel');
+                    console.log('🎨 DESIGN MODE activated - All game elements visible for adjustment. Press Alt+S to exit, Alt+D for debug panel');
                 } else if (this.state === GAME_STATES.DESIGN_MODE) {
                     this.state = GAME_STATES.PLAYING;
                     this.previousGameState = null;
@@ -534,16 +535,16 @@ class Game {
                     
                     if (!failScreen.classList.contains('hidden')) {
                         this.state = GAME_STATES.GAME_OVER_FAIL_SETUP;
-                        console.log('🔧 SETUP MODE activated (Fail Screen) - Press S to exit, D for debug panel');
+                        console.log('🔧 SETUP MODE activated (Fail Screen) - Press Alt+S to exit, Alt+D for debug panel');
                     } else if (!successScreen.classList.contains('hidden')) {
                         this.state = GAME_STATES.GAME_OVER_SUCCESS_SETUP;
-                        console.log('🔧 SETUP MODE activated (Success Screen) - Press S to exit, D for debug panel');
+                        console.log('🔧 SETUP MODE activated (Success Screen) - Press Alt+S to exit, Alt+D for debug panel');
                     } else {
                         // No screen is visible, show fail screen by default
                         failScreen.classList.remove('hidden');
                         successScreen.classList.add('hidden');
                         this.state = GAME_STATES.GAME_OVER_FAIL_SETUP;
-                        console.log('🔧 SETUP MODE activated (Fail Screen) - Press S to exit, D for debug panel');
+                        console.log('🔧 SETUP MODE activated (Fail Screen) - Press Alt+S to exit, Alt+D for debug panel');
                     }
                 } else if (this.state === GAME_STATES.GAME_OVER_FAIL_SETUP) {
                     this.state = GAME_STATES.GAME_OVER;
@@ -553,7 +554,7 @@ class Game {
                     console.log('✓ Returned to GAME OVER screen');
                 } else if (this.state === GAME_STATES.COUNTDOWN) {
                     this.state = GAME_STATES.COUNTDOWN_SETUP;
-                    console.log('🔧 COUNTDOWN SETUP MODE activated - Press S to exit, D for debug panel');
+                    console.log('🔧 COUNTDOWN SETUP MODE activated - Press Alt+S to exit, Alt+D for debug panel');
                 } else if (this.state === GAME_STATES.COUNTDOWN_SETUP) {
                     this.state = GAME_STATES.COUNTDOWN;
                     console.log('✓ Returned to COUNTDOWN');
@@ -563,8 +564,8 @@ class Game {
                 return;
             }
             
-            // Debug panel toggle (D key)
-            if (e.code === 'KeyD') {
+            // Debug panel toggle (Alt+D key)
+            if (e.altKey && e.code === 'KeyD') {
                 this.toggleDebugPanel();
                 return;
             }
@@ -589,7 +590,10 @@ class Game {
             
             // Game state handlers
             if (this.state === GAME_STATES.OPENING) {
-                this.startGame();
+                // Only Enter key starts the game from opening screen
+                if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+                    this.startGame();
+                }
             } else if (this.state === GAME_STATES.SETUP) {
                 // In setup mode, don't start the game
                 // Only S and D keys work here
@@ -641,9 +645,16 @@ class Game {
             if (e.code === 'Enter' || e.code === 'NumpadEnter') {
                 e.preventDefault();
                 e.stopPropagation();
-                console.log('💾 Saving score and restarting...');
-                this.saveScore();
-                this.fadeToOpening();
+                const nameInput = document.getElementById('playerNameInput');
+                // Only save and proceed if name is not empty
+                if (nameInput.value.trim()) {
+                    console.log('💾 Saving score and restarting...');
+                    this.saveScore();
+                    this.fadeToOpening();
+                } else {
+                    // Show validation feedback
+                    this.saveScore(); // This will trigger the validation feedback
+                }
             }
         });
         
@@ -700,6 +711,7 @@ class Game {
         collisionFolder.addInput(this.params, 'showPoleCollision', { label: 'Show Pole Collision' });
         collisionFolder.addInput(this.params, 'showBrowserCollision', { label: 'Show Browser Collision' });
         collisionFolder.addInput(this.params, 'showPhysicsDebug', { label: 'Show Physics Bodies' });
+        collisionFolder.addInput(this.params, 'disableGameOver', { label: 'Disable Game Over' });
         
         const folder4 = this.pane.addFolder({ title: 'Character' });
         folder4.addInput(this.params, 'playerSize', { min: 10, max: 600, step: 1, label: 'Character Size' });
@@ -859,15 +871,22 @@ class Game {
     
     saveScore() {
         const nameInput = document.getElementById('playerNameInput');
-        const name = nameInput.value.trim() || 'Anonymous';
-        
+        const name = nameInput.value.trim();
+
+        // Don't allow empty submissions
+        if (!name) {
+            // Just log warning, no visual feedback
+            console.log('⚠️ Name cannot be empty');
+            return;
+        }
+
         this.leaderboard.push({ name, score: this.score });
         this.leaderboard.sort((a, b) => b.score - a.score);
         this.leaderboard = this.leaderboard.slice(0, 10);
-        
+
         this.saveLeaderboard();
         this.renderLeaderboard();
-        
+
         nameInput.value = '';
     }
     
@@ -1460,9 +1479,11 @@ class Game {
         });
         
         // Check boundaries
-        if (this.player.y - this.player.radius < 0 || 
+        if (this.player.y - this.player.radius < 0 ||
             this.player.y + this.player.radius > this.canvas.height) {
-            this.gameOver();
+            if (!this.params.disableGameOver) {
+                this.gameOver();
+            }
             return;
         }
         
@@ -1697,7 +1718,9 @@ class Game {
             
             // Check collision
             if (this.checkObstacleCollision(obstacle)) {
-                this.gameOver();
+                if (!this.params.disableGameOver) {
+                    this.gameOver();
+                }
             }
             
             // Remove if off-screen
@@ -2178,7 +2201,7 @@ class Game {
                 ctx.fillStyle = 'rgba(255, 255, 0, 0.8)';
                 ctx.font = 'bold 40px Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText('🔧 SETUP MODE - Press S to exit', this.canvas.width / 2, 80);
+                ctx.fillText('🔧 SETUP MODE - Press Alt+S to exit', this.canvas.width / 2, 80);
             ctx.restore();
             }
         } else if (this.state === GAME_STATES.COUNTDOWN || this.state === GAME_STATES.COUNTDOWN_SETUP) {
@@ -2275,7 +2298,7 @@ class Game {
                 ctx.fillStyle = '#FFFFFF';
                 ctx.font = 'bold 40px Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText('🔧 COUNTDOWN SETUP MODE - Press S to exit, D for Tweakpane', this.canvas.width / 2, 60);
+                ctx.fillText('🔧 COUNTDOWN SETUP MODE - Press Alt+S to exit, Alt+D for Tweakpane', this.canvas.width / 2, 60);
                 ctx.restore();
             }
         } else if (this.state === GAME_STATES.DESIGN_MODE) {

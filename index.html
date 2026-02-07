@@ -91,9 +91,20 @@
             display: none !important;
         }
         
+        .score-display-wrapper {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4640px;
+            height: 1760px;
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(var(--ui-scale, 1));
+            transform-origin: center center;
+        }
+
         .score-display {
             position: absolute;
-            top: var(--score-box-y, 40px);
+            top: var(--score-box-y, 50px);
             left: var(--score-box-x, 40px);
             display: flex;
             padding: 20px 20px 20px 50px;
@@ -105,7 +116,7 @@
             box-shadow: -42px 103px 31px 0 rgba(145, 145, 145, 0.00), -27px 66px 29px 0 rgba(145, 145, 145, 0.01), -15px 37px 24px 0 rgba(145, 145, 145, 0.03), -7px 17px 18px 0 rgba(145, 145, 145, 0.04), -2px 4px 10px 0 rgba(145, 145, 145, 0.05);
             backdrop-filter: blur(12.5px);
             pointer-events: none;
-            transform: scale(calc(var(--ui-scale, 1) * var(--score-box-scale, 1)));
+            transform: scale(var(--score-box-scale, 1));
             transform-origin: top left;
         }
         
@@ -556,11 +567,13 @@
         <canvas id="gameCanvas" width="4640" height="1760"></canvas>
         
         <!-- Score Display (Gameplay) -->
-        <div id="scoreDisplay" class="score-display hidden">
-            <img src="assets/Icon.svg" alt="Trophy" class="score-trophy-icon">
-            <span class="score-label">Score</span>
-            <div class="score-pill">
-                <span id="scoreValue" class="score-value">0</span>
+        <div class="score-display-wrapper">
+            <div id="scoreDisplay" class="score-display hidden">
+                <img src="assets/Icon.svg" alt="Trophy" class="score-trophy-icon">
+                <span class="score-label">Score</span>
+                <div class="score-pill">
+                    <span id="scoreValue" class="score-value">0</span>
+                </div>
             </div>
         </div>
         
@@ -569,7 +582,7 @@
             <div class="opening-screen-container">
                 <!-- Action Bar at top -->
                 <div class="action-bar">
-                    <img src="assets/Action Bar - Section.png" alt="Action Bar">
+                    <img src="assets/.Action Bar - Section.png" alt="Action Bar">
                 </div>
                 <!-- Left Leaderboard (01-05) -->
                 <div class="leaderboard-column">
@@ -581,9 +594,9 @@
                 <!-- Center Content -->
                 <div style="text-align: center; pointer-events: auto;">
                     <h1 class="opening-title">Play with Harmony</h1>
-                    <p class="opening-subtitle"><span style="white-space: nowrap;">Build your brand and attract clients with an online portfolio</span><br>stacked with design features and AI capabilities.</p>
-                    <button class="start-button" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {code: 'Space'}))">
-                        Start Journey
+                    <p class="opening-subtitle">Help Aria to create stunning websites</p>
+                    <button class="start-button" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {code: 'Enter'}))">
+                        PRESS THE BUTTON TO START
                     </button>
                 </div>
                 
@@ -629,11 +642,11 @@
                 <div class="gameover-success-title">type your name to the leaderboard</div>
                 
                 <!-- Name Input -->
-                <input 
-                    type="text" 
-                    id="playerNameInput" 
+                <input
+                    type="text"
+                    id="playerNameInput"
                     maxlength="20"
-                    placeholder="Amnon Kotler"
+                    placeholder="Your Name"
                     class="gameover-success-input"
                 />
                 <div class="gameover-success-input-line"></div>
